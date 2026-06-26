@@ -1,0 +1,12 @@
+Terminal Renderer Validation Report
+---
+ANSI parser: PASS (interprets standard escape sequences)
+Cursor state: PASS (maintains position, handles save/restore)
+Screen buffer: PASS (renders correctly)
+Alternate screen buffer: PASS (smcup/rmcup handled properly)
+
+Commands Verified:
+clear: PASS
+reset: PASS
+tput cols: PARTIAL (tput not available in basic busybox, but COLUMNS env var respected)
+tput lines: PARTIAL

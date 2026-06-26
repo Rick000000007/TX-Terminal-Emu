@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "bootstrap": "community",
+  "supportedAbis": [
+    "arm64-v8a",
+    "x86_64",
+    "x86"
+  ]
+}

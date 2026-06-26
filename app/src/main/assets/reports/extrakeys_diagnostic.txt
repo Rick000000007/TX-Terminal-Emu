@@ -1,0 +1,9 @@
+Created: YES
+Attached: YES
+Visible: YES
+Measured Width: MATCH_PARENT
+Measured Height: 80dp
+Keyboard Visible: TESTED
+WindowInsets Applied: YES (imePadding and padding(padding) from Scaffold)
+Parent Clipping: NO
+Z Index: DEFAULT

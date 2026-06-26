@@ -1,0 +1,825 @@
+#!/system/bin/sh
+
+# Set up directories
+CONFIG_DIR="$HOME/.config/tx-pkg"
+CACHE_DIR="$HOME/.cache/tx-pkg"
+LOG_DIR="$PREFIX/var/log/tx-pkg"
+STATUS_FILE="$CONFIG_DIR/status.json"
+REPO_CONF="$CONFIG_DIR/repo.conf"
+OFFLINE_DIR="$PREFIX/share/tx-pkg/core"
+RECOVERY_DIR="$PREFIX/share/tx-pkg/recovery"
+LOCK_FILE="$TMPDIR/tx-pkg.lock"
+
+mkdir -p "$CONFIG_DIR" "$CACHE_DIR" "$LOG_DIR"
+
+# Ensure recovery copy exists
+if [ ! -f "$RECOVERY_DIR/tx" ] && [ -d "$PREFIX/lib/tx" ]; then
+    mkdir -p "$RECOVERY_DIR"
+    cp -a "$PREFIX/lib/tx/"* "$RECOVERY_DIR/"
+    echo '{"version":"1.0.0","status":"recovery_ready"}' > "$RECOVERY_DIR/recovery.json"
+fi
+
+# Logging function
+log_event() {
+    local level="$1"
+    local msg="$2"
+    echo "[$(date +'%Y-%m-%d %H:%M:%S')] [$level] $msg" >> "$LOG_DIR/tx.log"
+}
+
+# Locking mechanism
+acquire_lock() {
+    if [ -f "$LOCK_FILE" ]; then
+        LOCK_PID=$(cat "$LOCK_FILE" 2>/dev/null)
+        if [ -n "$LOCK_PID" ] && kill -0 "$LOCK_PID" 2>/dev/null; then
+            echo -e "\e[1;31mError:\e[0m Another package operation is running (PID $LOCK_PID)."
+            log_event "ERROR" "Failed to acquire lock, PID $LOCK_PID is running."
+            return 1
+        fi
+    fi
+    echo $$ > "$LOCK_FILE"
+}
+
+release_lock() {
+    rm -f "$LOCK_FILE"
+}
+
+# Read repo.conf
+if [ -f "$REPO_CONF" ]; then
+    . "$REPO_CONF"
+else
+    REPO_URL="https://raw.githubusercontent.com/Rick000000007/tx-packages/main"
+fi
+
+# Determine channel
+REPO_CHANNEL="stable"
+if [ -f "$OFFLINE_DIR/version.json" ]; then
+    ch=$(grep '"channel"' "$OFFLINE_DIR/version.json" | awk -F'"' '{print $4}' | head -1)
+    [ -n "$ch" ] && REPO_CHANNEL="$ch"
+fi
+if [ -f "$CONFIG_DIR/channel.conf" ]; then
+    REPO_CHANNEL=$(cat "$CONFIG_DIR/channel.conf")
+fi
+
+usage() {
+    echo -e "\e[1;36mTX Package Manager (tx-pkg)\e[0m"
+    echo "=================================="
+    echo "Usage: tx <command> [args]"
+    echo ""
+    echo "Commands:"
+    echo "  help                     Show this help message"
+    echo "  version                  Show version information"
+    echo "  channel [name]           View or set release channel"
+    echo "  repo                     Manage repositories (list/set)"
+    echo "  update                   Update package database from remote repo"
+    echo "  upgrade [package]        Upgrade installed packages"
+    echo "  full-upgrade             Perform full system upgrade"
+    echo "  self-update              Update tx-pkg itself"
+    echo "  search <query>           Search available packages"
+    echo "  install <package>        Download and install a package"
+    echo "  remove <package>         Uninstall an installed package"
+    echo "  list                     List installed packages"
+    echo "  info <package>           Show detailed package information"
+    echo "  clean                    Clear downloaded package cache"
+    echo "  doctor                   Check package manager health"
+    echo ""
+}
+
+case "$1" in
+    ""|"help"|"-h"|"--help")
+        usage
+        ;;
+    "version")
+        LOCAL_VER="1.0.0"
+        if [ -f "$OFFLINE_DIR/version.json" ]; then
+            LOCAL_VER=$(grep '"version"' "$OFFLINE_DIR/version.json" | awk -F'"' '{print $4}' | head -1)
+        fi
+        echo "tx-pkg version: $LOCAL_VER"
+        echo "Active Channel: $REPO_CHANNEL"
+        echo "Active Repository: $REPO_URL/repo/$REPO_CHANNEL"
+        ;;
+    "channel")
+        if [ -z "$2" ]; then
+            echo "Current channel: $REPO_CHANNEL"
+            echo "Available: stable, testing, nightly"
+        else
+            if [ "$2" = "stable" ] || [ "$2" = "testing" ] || [ "$2" = "nightly" ]; then
+                echo "$2" > "$CONFIG_DIR/channel.conf"
+                echo "Channel set to $2"
+                log_event "INFO" "Channel changed to $2"
+            else
+                echo "Error: Unknown channel $2. Use stable, testing, or nightly."
+                return 1
+            fi
+        fi
+        ;;
+    "repo")
+        if [ "$2" = "set" ]; then
+            if [ -z "$3" ]; then
+                echo "Usage: tx repo set <url>"
+                return 1
+            fi
+            REPO_URL="$3"
+            echo "REPO_URL=\"$REPO_URL\"" > "$REPO_CONF"
+            echo "Repository URL set to: $REPO_URL"
+        else
+            echo "Current Repository Settings:"
+            echo "  URL:     $REPO_URL"
+            echo "  Channel: $REPO_CHANNEL"
+        fi
+        ;;
+    "update")
+        acquire_lock || return 1
+        log_event "INFO" "Starting update for channel $REPO_CHANNEL"
+        echo -e "\e[1;36mTX Package Manager\e[0m"
+        echo "=================="
+        echo "Updating repository metadata..."
+        mkdir -p "$CACHE_DIR"
+        BASE_URL="$REPO_URL/repo/$REPO_CHANNEL"
+        
+        SUCCESS=1
+        for file in Packages.json SHA256SUMS index.json; do
+            echo "Downloading $file..."
+            if command -v curl >/dev/null 2>&1; then
+                curl -L -s -f -o "$CACHE_DIR/${file}.tmp" "$BASE_URL/$file" || SUCCESS=0
+            else
+                busybox wget -q -O "$CACHE_DIR/${file}.tmp" "$BASE_URL/$file" || SUCCESS=0
+            fi
+        done
+        
+        if [ $SUCCESS -eq 1 ]; then
+            # Verify repository format
+            FORMAT=$(grep '"format"' "$CACHE_DIR/Packages.json.tmp" | awk -F':' '{print $2}' | tr -d '," ')
+            [ -z "$FORMAT" ] && FORMAT=1
+            if [ "$FORMAT" -gt 1 ]; then
+                echo -e "\n\e[1;31mError:\e[0m Unsupported repository format: $FORMAT. Please upgrade tx-pkg."
+                log_event "ERROR" "Unsupported repository format $FORMAT"
+                rm -f "$CACHE_DIR"/*.tmp
+                release_lock
+                return 1
+            fi
+            
+            # Atomic commit
+            for file in Packages.json SHA256SUMS index.json; do
+                mv -f "$CACHE_DIR/${file}.tmp" "$CACHE_DIR/$file"
+            done
+            echo -e "\nRepository updated successfully."
+            log_event "INFO" "Repository updated successfully."
+        else
+            echo -e "\n\e[1;31mError:\e[0m Failed to download all metadata from $BASE_URL"
+            log_event "ERROR" "Failed to download metadata from $BASE_URL"
+            rm -f "$CACHE_DIR"/*.tmp
+            echo "Falling back to offline/local cache if available."
+            if [ ! -f "$CACHE_DIR/Packages.json" ] && [ -f "$OFFLINE_DIR/Packages.json" ]; then
+                cp "$OFFLINE_DIR/Packages.json" "$CACHE_DIR/Packages.json"
+            fi
+        fi
+        release_lock
+        ;;
+    "self-update")
+        acquire_lock || return 1
+        log_event "INFO" "Starting self-update"
+        echo -e "\e[1;36mTX Package Manager Self-Update\e[0m"
+        echo "========================================"
+        
+        LOCAL_VER="1.0.0"
+        if [ -f "$OFFLINE_DIR/version.json" ]; then
+            LOCAL_VER=$(grep '"version"' "$OFFLINE_DIR/version.json" | awk -F'"' '{print $4}' | head -1)
+        fi
+        
+        echo "Local version: $LOCAL_VER"
+        LATEST_API="https://api.github.com/repos/Rick000000007/tx-pkg/releases/latest"
+        
+        TMP_DIR="$TMPDIR/txpkg-selfupdate-$$"
+        mkdir -p "$TMP_DIR"
+        
+        if command -v curl >/dev/null 2>&1; then
+            curl -s -L "$LATEST_API" -o "$TMP_DIR/latest.json"
+        else
+            busybox wget -q -O "$TMP_DIR/latest.json" "$LATEST_API"
+        fi
+        
+        if [ ! -f "$TMP_DIR/latest.json" ] || ! grep -q '"tag_name"' "$TMP_DIR/latest.json"; then
+            echo -e "\e[1;31mError:\e[0m Could not fetch latest release information."
+            log_event "ERROR" "Self-update failed to fetch latest release"
+            rm -rf "$TMP_DIR"
+            release_lock
+            return 1
+        fi
+        
+        REMOTE_VER=$(grep '"tag_name"' "$TMP_DIR/latest.json" | head -1 | awk -F'"' '{print $4}' | sed 's/^v//')
+        echo "Latest version: $REMOTE_VER"
+        
+        if [ "$LOCAL_VER" = "$REMOTE_VER" ]; then
+            echo "tx-pkg is already up to date."
+            log_event "INFO" "Self-update: already up to date"
+            rm -rf "$TMP_DIR"
+            release_lock
+            return 0
+        fi
+        
+        DOWNLOAD_URL=$(grep '"browser_download_url"' "$TMP_DIR/latest.json" | grep 'tx-pkg.tar.gz"' | head -1 | awk -F'"' '{print $4}')
+        SHA_URL=$(grep '"browser_download_url"' "$TMP_DIR/latest.json" | grep 'tx-pkg.tar.gz.sha256' | head -1 | awk -F'"' '{print $4}')
+        
+        if [ -z "$DOWNLOAD_URL" ]; then
+            echo -e "\e[1;31mError:\e[0m Could not find download URL in release assets."
+            rm -rf "$TMP_DIR"
+            release_lock
+            return 1
+        fi
+        
+        echo "Downloading new version..."
+        if command -v curl >/dev/null 2>&1; then
+            curl -L -s -f -o "$TMP_DIR/tx-pkg.tar.gz" "$DOWNLOAD_URL"
+            [ -n "$SHA_URL" ] && curl -L -s -f -o "$TMP_DIR/tx-pkg.tar.gz.sha256" "$SHA_URL"
+        else
+            busybox wget -q -O "$TMP_DIR/tx-pkg.tar.gz" "$DOWNLOAD_URL"
+            [ -n "$SHA_URL" ] && busybox wget -q -O "$TMP_DIR/tx-pkg.tar.gz.sha256" "$SHA_URL"
+        fi
+        
+        if [ -f "$TMP_DIR/tx-pkg.tar.gz.sha256" ]; then
+            EXPECTED_SHA=$(cat "$TMP_DIR/tx-pkg.tar.gz.sha256" | awk '{print $1}')
+            ACTUAL_SHA=$(busybox sha256sum "$TMP_DIR/tx-pkg.tar.gz" | awk '{print $1}')
+            if [ "$EXPECTED_SHA" != "$ACTUAL_SHA" ]; then
+                echo -e "\e[1;31mError:\e[0m SHA256 checksum mismatch!"
+                log_event "ERROR" "Self-update SHA256 mismatch"
+                rm -rf "$TMP_DIR"
+                release_lock
+                return 1
+            fi
+        fi
+        
+        EXTRACT_DIR="$TMP_DIR/extract"
+        mkdir -p "$EXTRACT_DIR"
+        if ! tar -xf "$TMP_DIR/tx-pkg.tar.gz" -C "$EXTRACT_DIR"; then
+            echo -e "\e[1;31mError:\e[0m Failed to extract archive."
+            rm -rf "$TMP_DIR"
+            release_lock
+            return 1
+        fi
+        
+        # Check compatibility
+        if [ -f "$EXTRACT_DIR/share/tx-pkg/core/version.json" ]; then
+            MIN_RT=$(grep '"min_runtime_version"' "$EXTRACT_DIR/share/tx-pkg/core/version.json" | awk -F'"' '{print $4}')
+            if [ -n "$MIN_RT" ] && [ -n "$TX_RUNTIME_VERSION" ]; then
+                if [ "$TX_RUNTIME_VERSION" != "$MIN_RT" ] && [ "$(printf '%s\n' "$MIN_RT" "$TX_RUNTIME_VERSION" | sort -V | head -n1)" != "$MIN_RT" ]; then
+                    echo -e "\e[1;31mError:\e[0m Incompatible runtime. TX Runtime $TX_RUNTIME_VERSION < Required $MIN_RT"
+                    log_event "ERROR" "Self-update aborted: incompatible runtime $TX_RUNTIME_VERSION < $MIN_RT"
+                    rm -rf "$TMP_DIR"
+                    release_lock
+                    return 1
+                fi
+            fi
+        fi
+        
+        echo "Creating backup..."
+        BACKUP_DIR="$TMPDIR/tx-self-backup-$$"
+        cp -a "$PREFIX/lib/tx" "$BACKUP_DIR"
+        
+        echo "Installing new version..."
+        for f in "$EXTRACT_DIR"/*; do
+            if [ -f "$f" ]; then
+                filename=$(basename "$f")
+                mv -f "$f" "$PREFIX/lib/tx/$filename"
+                chmod +x "$PREFIX/lib/tx/$filename"
+            fi
+        done
+        
+        if [ -d "$EXTRACT_DIR/share/tx-pkg/core" ]; then
+            mkdir -p "$PREFIX/share/tx-pkg/core"
+            for f in "$EXTRACT_DIR/share/tx-pkg/core"/*; do
+                if [ -f "$f" ]; then
+                    filename=$(basename "$f")
+                    mv -f "$f" "$PREFIX/share/tx-pkg/core/$filename"
+                fi
+            done
+        fi
+        
+        # Verify it works
+        if ! "$PREFIX/lib/tx/tx" version >/dev/null 2>&1; then
+            echo -e "\e[1;31mError:\e[0m New version is corrupted. Rolling back."
+            log_event "ERROR" "Self-update corrupted. Rolling back."
+            rm -rf "$PREFIX/lib/tx"
+            cp -a "$BACKUP_DIR" "$PREFIX/lib/tx"
+            rm -rf "$TMP_DIR" "$BACKUP_DIR"
+            release_lock
+            return 1
+        fi
+        
+        echo -e "\033[1;32mtx-pkg updated successfully to version $REMOTE_VER.\033[0m"
+        log_event "INFO" "Self-update to $REMOTE_VER successful"
+        rm -rf "$TMP_DIR" "$BACKUP_DIR"
+        release_lock
+        ;;
+    "upgrade")
+        acquire_lock || return 1
+        DB="$CACHE_DIR/Packages.json"
+        if [ ! -f "$DB" ]; then
+            echo "Error: Package database not found. Please run 'tx update' first."
+            release_lock
+            return 1
+        fi
+        if [ ! -f "$STATUS_FILE" ] || [ "$(cat "$STATUS_FILE")" = "[]" ] || [ "$(cat "$STATUS_FILE")" = "" ]; then
+            echo "No packages installed to upgrade."
+            release_lock
+            return 0
+        fi
+        
+        TARGET="$2"
+        UPGRADES_FOUND=0
+        
+        echo -e "\e[1;36mTX Package Upgrader\e[0m"
+        echo "==================="
+        
+        eval $(awk '
+            BEGIN { RS="[{},]"; FS=":"; name=""; ver=""; i=0 }
+            {
+                gsub(/[ \t\n\r"]/, "")
+                if ($1 == "name") name=$2
+                if ($1 == "version") {
+                    ver=$2
+                    if (name != "") {
+                        print "INST_NAME_" i "=\"" name "\""
+                        print "INST_VER_" i "=\"" ver "\""
+                        i++
+                    }
+                    name=""
+                }
+            }
+            END { print "INST_COUNT=" i }
+        ' "$STATUS_FILE")
+        
+        i=0
+        while [ $i -lt $INST_COUNT ]; do
+            eval "PKG=\$INST_NAME_$i"
+            eval "CUR_VER=\$INST_VER_$i"
+            
+            if [ -z "$TARGET" ] || [ "$TARGET" = "$PKG" ]; then
+                eval $(awk -v p="$PKG" '
+                    BEGIN { RS="[{},]"; FS=":"; name=""; ver=""; fn=""; sha="" }
+                    {
+                        k=$1; gsub(/[ \t\n\r"]/, "", k)
+                        v=$0; sub(/^[^:]*:/, "", v); gsub(/^[ \t"]+|[ \t",\\]+$/, "", v)
+                        
+                        if (k == "name") name=v
+                        if (k == "version") ver=v
+                        if (k == "filename") fn=v
+                        if (k == "sha256") sha=v
+                        if (k == "description") {
+                            if (name == p) {
+                                print "NEW_VER=\"" ver "\""
+                                print "NEW_FN=\"" fn "\""
+                                print "NEW_SHA=\"" sha "\""
+                                exit 0
+                            }
+                            name=""; ver=""; fn=""; sha=""
+                        }
+                    }
+                ' "$DB")
+                
+                if [ -n "$NEW_VER" ] && [ "$CUR_VER" != "$NEW_VER" ]; then
+                    echo -e "Upgrading \033[1;32m$PKG\033[0m: $CUR_VER -> $NEW_VER"
+                    log_event "INFO" "Upgrading $PKG: $CUR_VER -> $NEW_VER"
+                    UPGRADES_FOUND=1
+                    
+                    EXPECTED_SHA="$NEW_SHA"
+                    if [ -z "$EXPECTED_SHA" ] && [ -f "$CACHE_DIR/SHA256SUMS" ]; then
+                        EXPECTED_SHA=$(grep "$NEW_FN" "$CACHE_DIR/SHA256SUMS" | awk '{print $1}')
+                    fi
+                    
+                    URL="$REPO_URL/repo/$REPO_CHANNEL/$NEW_FN"
+                    PKG_PATH="$CACHE_DIR/$NEW_FN"
+                    
+                    echo "Downloading $NEW_FN..."
+                    if command -v curl >/dev/null 2>&1; then
+                        curl -L -s -f -o "$PKG_PATH.tmp" "$URL" && mv "$PKG_PATH.tmp" "$PKG_PATH"
+                    else
+                        busybox wget -q -O "$PKG_PATH.tmp" "$URL" && mv "$PKG_PATH.tmp" "$PKG_PATH"
+                    fi
+                    
+                    if [ ! -f "$PKG_PATH" ]; then
+                        echo -e "\e[1;31mError:\e[0m Failed to download $NEW_FN"
+                        log_event "ERROR" "Failed to download $NEW_FN"
+                    else
+                        if [ -n "$EXPECTED_SHA" ]; then
+                            echo "Verifying checksum..."
+                            ACTUAL_SHA=$(busybox sha256sum "$PKG_PATH" | awk '{print $1}')
+                            if [ "$EXPECTED_SHA" != "$ACTUAL_SHA" ]; then
+                                echo -e "\e[1;31mError:\e[0m SHA256 checksum mismatch for $NEW_FN!"
+                                log_event "ERROR" "SHA256 mismatch for $NEW_FN"
+                                rm -f "$PKG_PATH"
+                                continue
+                            fi
+                        fi
+                        
+                        echo "Extracting..."
+                        EXTRACT_DIR="$TMPDIR/txpkg-ext-$$"
+                        mkdir -p "$EXTRACT_DIR"
+                        if tar -xf "$PKG_PATH" -C "$EXTRACT_DIR"; then
+                            cp "$STATUS_FILE" "$STATUS_FILE.bak" 2>/dev/null
+                            
+                            BACKUP_DIR="$TMPDIR/pkg-backup-$$"
+                            mkdir -p "$BACKUP_DIR"
+                            
+                            if [ -d "$EXTRACT_DIR/payload" ]; then
+                                # Backup files before replacing
+                                for f in $(cd "$EXTRACT_DIR/payload" && find . -type f 2>/dev/null); do
+                                    if [ -f "$PREFIX/$f" ]; then
+                                        mkdir -p "$(dirname "$BACKUP_DIR/$f")"
+                                        cp -a "$PREFIX/$f" "$BACKUP_DIR/$f"
+                                    fi
+                                done
+                                
+                                if ! cp -rf "$EXTRACT_DIR/payload/"* "$PREFIX/"; then
+                                    echo "Error: Failed to copy files to prefix. Rolling back."
+                                    log_event "ERROR" "File copy failed for $PKG. Rolling back."
+                                    # Rollback files
+                                    for f in $(cd "$EXTRACT_DIR/payload" && find . -type f 2>/dev/null); do
+                                        if [ -f "$BACKUP_DIR/$f" ]; then
+                                            cp -a "$BACKUP_DIR/$f" "$PREFIX/$f"
+                                        else
+                                            rm -f "$PREFIX/$f"
+                                        fi
+                                    done
+                                    rm -rf "$EXTRACT_DIR" "$BACKUP_DIR"
+                                    continue
+                                fi
+                                [ -d "$EXTRACT_DIR/payload/bin" ] && chmod +x "$PREFIX/bin/"* 2>/dev/null
+                            fi
+                            if [ -f "$EXTRACT_DIR/scripts/postinst" ]; then
+                                chmod +x "$EXTRACT_DIR/scripts/postinst"
+                                sh "$EXTRACT_DIR/scripts/postinst"
+                            fi
+                            
+                            sed -E "s/\{\"name\":\"$PKG\",\"version\":\"[^\"]+\"([^\}]+)\}/\{\"name\":\"$PKG\",\"version\":\"$NEW_VER\"\1\}/g" "$STATUS_FILE" > "${STATUS_FILE}.tmp"
+                            mv "${STATUS_FILE}.tmp" "$STATUS_FILE"
+                            
+                            echo -e "\033[1;32m$PKG\033[0m upgraded successfully.\n"
+                            log_event "INFO" "$PKG upgraded successfully"
+                        else
+                            echo -e "\e[1;31mError:\e[0m Extraction failed for $NEW_FN."
+                            log_event "ERROR" "Extraction failed for $NEW_FN"
+                        fi
+                        rm -rf "$EXTRACT_DIR"
+                    fi
+                fi
+            fi
+            i=$((i + 1))
+        done
+        
+        if [ $UPGRADES_FOUND -eq 0 ]; then
+            if [ -n "$TARGET" ]; then
+                echo "Package '$TARGET' is already at the latest version or not found."
+            else
+                echo "All installed packages are up to date."
+            fi
+        fi
+        release_lock
+        ;;
+    "full-upgrade")
+        acquire_lock || return 1
+        echo -e "\e[1;36mTX Package Manager Full Upgrade\e[0m"
+        echo "==============================="
+        release_lock
+        
+        echo -e "\n\e[1;34m[1/3] Updating package manager...\e[0m"
+        "$PREFIX/lib/tx/tx" self-update || true
+        
+        echo -e "\n\e[1;34m[2/3] Updating repository metadata...\e[0m"
+        "$PREFIX/lib/tx/tx" update
+        
+        echo -e "\n\e[1;34m[3/3] Upgrading installed packages...\e[0m"
+        "$PREFIX/lib/tx/tx" upgrade
+        
+        echo -e "\n\e[1;32mFull upgrade completed successfully.\e[0m"
+        log_event "INFO" "Full upgrade completed"
+        ;;
+    "search")
+        if [ -z "$2" ]; then
+            echo "Usage: tx search <query>"
+            return 1
+        fi
+        QUERY="$2"
+        DB="$CACHE_DIR/Packages.json"
+        [ ! -f "$DB" ] && DB="$OFFLINE_DIR/Packages.json"
+        
+        if [ ! -f "$DB" ]; then
+            echo "Error: Package database not found. Please run 'tx update' first."
+            return 1
+        fi
+        
+        echo "Searching for '$QUERY'..."
+        awk -v q="$QUERY" '
+            BEGIN { RS="[{},]"; FS=":"; name=""; ver=""; desc="" }
+            {
+                gsub(/[ \t\n\r"]/, "")
+                if ($1 == "name") name=$2
+                if ($1 == "version") ver=$2
+                if ($1 == "description") {
+                    desc=$0; sub(/^[^:]*:/, "", desc); gsub(/^[ \t"]+|[ \t",]+$/, "", desc)
+                    if (name ~ q || desc ~ q) {
+                        printf "\033[1;32m%s\033[0m (v%s)\n  %s\n\n", name, ver, desc
+                    }
+                    name=""; ver=""; desc=""
+                }
+            }
+        ' "$DB"
+        ;;
+    "install")
+        if [ -z "$2" ]; then
+            echo "Usage: tx install <package>"
+            return 1
+        fi
+        PKG="$2"
+        acquire_lock || return 1
+        DB="$CACHE_DIR/Packages.json"
+        [ ! -f "$DB" ] && DB="$OFFLINE_DIR/Packages.json"
+        
+        if [ ! -f "$DB" ]; then
+            echo "Error: Package database not found. Please run 'tx update' first."
+            release_lock
+            return 1
+        fi
+        
+        if [ -f "$STATUS_FILE" ] && grep -q "\"name\":\"$PKG\"" "$STATUS_FILE"; then
+            echo "Package '$PKG' is already installed."
+            release_lock
+            return 0
+        fi
+        
+        eval $(awk -v p="$PKG" '
+            BEGIN { RS="[{},]"; FS=":"; name=""; ver=""; rel=""; fn=""; desc=""; sha="" }
+            {
+                k=$1; gsub(/[ \t\n\r"]/, "", k)
+                v=$0; sub(/^[^:]*:/, "", v); gsub(/^[ \t"]+|[ \t",\\]+$/, "", v)
+                
+                if (k == "name") name=v
+                if (k == "version") ver=v
+                if (k == "release") rel=v
+                if (k == "filename") fn=v
+                if (k == "sha256") sha=v
+                if (k == "description") {
+                    if (name == p) {
+                        print "FILENAME=\"" fn "\""
+                        print "VERSION=\"" ver "\""
+                        print "RELEASE=\"" rel "\""
+                        print "EXPECTED_SHA=\"" sha "\""
+                        exit 0
+                    }
+                    name=""; ver=""; rel=""; fn=""; desc=""; sha=""
+                }
+            }
+        ' "$DB")
+        
+        if [ -z "$FILENAME" ]; then
+            echo "Error: Package '$PKG' not found."
+            log_event "ERROR" "Install failed: $PKG not found"
+            release_lock
+            return 1
+        fi
+        
+        echo -e "Installing \033[1;32m$PKG\033[0m (v$VERSION)..."
+        log_event "INFO" "Installing $PKG (v$VERSION)"
+        
+        PKG_PATH=""
+        if [ -f "$OFFLINE_DIR/$FILENAME" ]; then
+            PKG_PATH="$OFFLINE_DIR/$FILENAME"
+        elif [ -f "$CACHE_DIR/$FILENAME" ]; then
+            PKG_PATH="$CACHE_DIR/$FILENAME"
+        else
+            URL="$REPO_URL/repo/$REPO_CHANNEL/$FILENAME"
+            mkdir -p "$CACHE_DIR"
+            
+            if command -v curl >/dev/null 2>&1; then
+                curl -L -s -f -o "$CACHE_DIR/$FILENAME.tmp" "$URL" && mv "$CACHE_DIR/$FILENAME.tmp" "$CACHE_DIR/$FILENAME" && PKG_PATH="$CACHE_DIR/$FILENAME"
+            else
+                busybox wget -q -O "$CACHE_DIR/$FILENAME.tmp" "$URL" && mv "$CACHE_DIR/$FILENAME.tmp" "$CACHE_DIR/$FILENAME" && PKG_PATH="$CACHE_DIR/$FILENAME"
+            fi
+            
+            if [ -z "$PKG_PATH" ]; then
+                echo "Error: Failed to download package from $URL"
+                log_event "ERROR" "Failed to download $FILENAME"
+                rm -f "$CACHE_DIR/$FILENAME.tmp"
+                release_lock
+                return 1
+            fi
+        fi
+        
+        if [ -z "$EXPECTED_SHA" ] && [ -f "$CACHE_DIR/SHA256SUMS" ]; then
+            EXPECTED_SHA=$(grep "$FILENAME" "$CACHE_DIR/SHA256SUMS" | awk '{print $1}')
+        fi
+        
+        if [ -n "$EXPECTED_SHA" ]; then
+            ACTUAL_SHA=$(busybox sha256sum "$PKG_PATH" | awk '{print $1}')
+            if [ "$EXPECTED_SHA" != "$ACTUAL_SHA" ]; then
+                echo -e "\e[1;31mError:\e[0m SHA256 checksum mismatch for $FILENAME!"
+                log_event "ERROR" "SHA256 mismatch for $FILENAME"
+                [ "$PKG_PATH" = "$CACHE_DIR/$FILENAME" ] && rm -f "$PKG_PATH"
+                release_lock
+                return 1
+            fi
+        fi
+        
+        EXTRACT_DIR="$TMPDIR/txpkg-extract-$$"
+        mkdir -p "$EXTRACT_DIR"
+        
+        if ! tar -xf "$PKG_PATH" -C "$EXTRACT_DIR"; then
+            echo "Error: Extraction failed!"
+            log_event "ERROR" "Extraction failed for $FILENAME"
+            rm -rf "$EXTRACT_DIR"
+            release_lock
+            return 1
+        fi
+        
+        cp "$STATUS_FILE" "$STATUS_FILE.bak" 2>/dev/null
+        
+        BACKUP_DIR="$TMPDIR/pkg-backup-$$"
+        mkdir -p "$BACKUP_DIR"
+        
+        if [ -d "$EXTRACT_DIR/payload" ]; then
+            # Backup files before replacing
+            for f in $(cd "$EXTRACT_DIR/payload" && find . -type f 2>/dev/null); do
+                if [ -f "$PREFIX/$f" ]; then
+                    mkdir -p "$(dirname "$BACKUP_DIR/$f")"
+                    cp -a "$PREFIX/$f" "$BACKUP_DIR/$f"
+                fi
+            done
+            
+            if ! cp -rf "$EXTRACT_DIR/payload/"* "$PREFIX/"; then
+                echo "Error: Failed to copy files to prefix. Rolling back."
+                log_event "ERROR" "File copy failed for $PKG. Rolling back."
+                # Rollback files
+                for f in $(cd "$EXTRACT_DIR/payload" && find . -type f 2>/dev/null); do
+                    if [ -f "$BACKUP_DIR/$f" ]; then
+                        cp -a "$BACKUP_DIR/$f" "$PREFIX/$f"
+                    else
+                        rm -f "$PREFIX/$f"
+                    fi
+                done
+                rm -rf "$EXTRACT_DIR" "$BACKUP_DIR"
+                release_lock
+                return 1
+            fi
+            [ -d "$EXTRACT_DIR/payload/bin" ] && chmod +x "$PREFIX/bin/"* 2>/dev/null
+        fi
+        
+        if [ -f "$EXTRACT_DIR/scripts/postinst" ]; then
+            chmod +x "$EXTRACT_DIR/scripts/postinst"
+            sh "$EXTRACT_DIR/scripts/postinst"
+        fi
+        
+        if [ ! -f "$STATUS_FILE" ] || [ "$(cat "$STATUS_FILE" 2>/dev/null)" = "" ] || [ "$(cat "$STATUS_FILE" 2>/dev/null)" = "[]" ]; then
+            echo "[{\"name\":\"$PKG\",\"version\":\"$VERSION\",\"release\":$RELEASE,\"installed_at\":\"$(date)\"}]" > "$STATUS_FILE"
+        else
+            cat "$STATUS_FILE" | sed "s/\]$/,\{\"name\":\"$PKG\",\"version\":\"$VERSION\",\"release\":$RELEASE,\"installed_at\":\"$(date)\"\}\]/g" > "${STATUS_FILE}.tmp"
+            mv "${STATUS_FILE}.tmp" "$STATUS_FILE"
+        fi
+        
+        rm -rf "$EXTRACT_DIR"
+        echo -e "\033[1;32m$PKG\033[0m installed successfully."
+        log_event "INFO" "$PKG installed successfully"
+        release_lock
+        ;;
+    "remove")
+        if [ -z "$2" ]; then
+            echo "Usage: tx remove <package>"
+            return 1
+        fi
+        PKG="$2"
+        acquire_lock || return 1
+        if [ ! -f "$STATUS_FILE" ] || ! grep -q "\"name\":\"$PKG\"" "$STATUS_FILE"; then
+            echo "Package '$PKG' is not installed."
+            release_lock
+            return 1
+        fi
+        
+        echo "Removing package '$PKG'..."
+        log_event "INFO" "Removing $PKG"
+        cp "$STATUS_FILE" "$STATUS_FILE.bak"
+        
+        BACKUP_DIR="$TMPDIR/pkg-backup-$$"
+        mkdir -p "$BACKUP_DIR/bin" "$BACKUP_DIR/share"
+        [ -f "$PREFIX/bin/$PKG" ] && cp -a "$PREFIX/bin/$PKG" "$BACKUP_DIR/bin/"
+        [ -d "$PREFIX/share/$PKG" ] && cp -a "$PREFIX/share/$PKG" "$BACKUP_DIR/share/"
+        
+        rm -f "$PREFIX/bin/$PKG"
+        rm -rf "$PREFIX/share/$PKG"
+        
+        sed -E "s/,\{\"name\":\"$PKG\"[^\}]+\}//g" "$STATUS_FILE" | sed -E "s/\{\"name\":\"$PKG\"[^\}]+\},//g" | sed -E "s/\{\"name\":\"$PKG\"[^\}]+\}//g" | sed 's/\[,/\[/g; s/,\}/\}/g' > "${STATUS_FILE}.tmp"
+        mv "${STATUS_FILE}.tmp" "$STATUS_FILE"
+        
+        echo "Package '$PKG' removed successfully."
+        log_event "INFO" "$PKG removed successfully"
+        release_lock
+        ;;
+    "info")
+        PKG="$2"
+        DB="$CACHE_DIR/Packages.json"
+        [ ! -f "$DB" ] && DB="$OFFLINE_DIR/Packages.json"
+        
+        awk -v p="$PKG" '
+            BEGIN { RS="[{},]"; FS=":"; name=""; ver=""; rel=""; fn=""; desc=""; cat="" }
+            {
+                k=$1; gsub(/[ \t\n\r"]/, "", k)
+                v=$0; sub(/^[^:]*:/, "", v); gsub(/^[ \t"]+|[ \t",]+$/, "", v)
+                if (k == "name") name=v
+                if (k == "version") ver=v
+                if (k == "release") rel=v
+                if (k == "filename") fn=v
+                if (k == "category") cat=v
+                if (k == "description") {
+                    if (name == p) {
+                        printf "\033[1;36mPackage:\033[0m      %s\n", name
+                        printf "\033[1;36mVersion:\033[0m      %s (Release %s)\n", ver, rel
+                        printf "\033[1;36mCategory:\033[0m     %s\n", cat
+                        printf "\033[1;36mFilename:\033[0m     %s\n", fn
+                        printf "\033[1;36mDescription:\033[0m  %s\n", v
+                        exit 0
+                    }
+                    name=""; ver=""; rel=""; fn=""; desc=""; cat=""
+                }
+            }
+        ' "$DB"
+        ;;
+    "list")
+        if [ ! -f "$STATUS_FILE" ] || [ "$(cat "$STATUS_FILE")" = "[]" ]; then
+            echo "No packages currently installed."
+            return 0
+        fi
+        echo "Installed Packages:"
+        awk '
+            BEGIN { RS="[{},]"; FS=":"; name=""; ver="" }
+            {
+                gsub(/[ \t\n\r"]/, "")
+                if ($1 == "name") name=$2
+                if ($1 == "version") {
+                    ver=$2
+                    if (name != "") printf "\033[1;32m%s\033[0m (v%s)\n", name, ver
+                    name=""
+                }
+            }
+        ' "$STATUS_FILE"
+        ;;
+    "clean")
+        echo "Clearing package cache..."
+        rm -f "$CACHE_DIR"/*.txpkg "$CACHE_DIR"/*.tmp
+        echo "Cache cleared."
+        ;;
+    "doctor")
+        echo "TX Environment Doctor"
+        echo "====================="
+        check_pass() { echo -e "\033[1;32mPASS\033[0m $1"; }
+        check_warn() { echo -e "\033[1;33mWARN\033[0m $1"; }
+        check_fail() { echo -e "\033[1;31mFAIL\033[0m $1"; }
+        
+        echo -n "Prefix directory: "
+        if [ -d "$PREFIX" ] && [ -w "$PREFIX" ]; then check_pass "($PREFIX)"; else check_fail; fi
+        
+        echo -n "Home directory: "
+        if [ -d "$HOME" ] && [ -w "$HOME" ]; then check_pass "($HOME)"; else check_fail; fi
+        
+        echo -n "Busybox path: "
+        BBP=$(which busybox 2>/dev/null || echo "$PREFIX/../lib/libbusybox.so")
+        if [ -x "$BBP" ]; then check_pass "($BBP)"; else check_fail; fi
+        
+        echo -n "Runtime version: "
+        if [ -n "$TX_RUNTIME_VERSION" ]; then check_pass "($TX_RUNTIME_VERSION)"; else check_warn "(Not exported)"; fi
+        
+        echo -n "Package manager version: "
+        if [ -f "$OFFLINE_DIR/version.json" ]; then
+            VER=$(grep '"version"' "$OFFLINE_DIR/version.json" | awk -F'"' '{print $4}')
+            check_pass "($VER)"
+        else
+            check_warn "(version.json missing)"
+        fi
+        
+        echo -n "Repository cache: "
+        if [ -f "$CACHE_DIR/Packages.json" ]; then check_pass; else check_warn "(Run 'tx update')"; fi
+        
+        echo -n "Repository format: "
+        if [ -f "$CACHE_DIR/Packages.json" ]; then
+            FORMAT=$(grep '"format"' "$CACHE_DIR/Packages.json" | awk -F':' '{print $2}' | tr -d '," ')
+            [ -z "$FORMAT" ] && FORMAT=1
+            check_pass "($FORMAT)"
+        else
+            check_warn "(Unknown)"
+        fi
+        
+        echo -n "Package database: "
+        if [ -f "$STATUS_FILE" ]; then check_pass; else check_warn "(No packages installed)"; fi
+        
+        echo -n "Lock files: "
+        if [ -f "$LOCK_FILE" ]; then check_warn "(Lock file exists)"; else check_pass "(Clean)"; fi
+        
+        echo -n "Recovery copy: "
+        if [ -x "$RECOVERY_DIR/tx" ]; then check_pass; else check_fail "(Missing recovery)"; fi
+        
+        echo -n "Free disk space: "
+        SPACE=$(df -h "$PREFIX" | awk 'NR==2 {print $4}')
+        check_pass "($SPACE available)"
+        ;;
+    *)
+        echo "Unknown command: $1"
+        usage
+        return 1
+        ;;
+esac

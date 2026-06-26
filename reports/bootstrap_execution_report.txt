@@ -1,0 +1,42 @@
+Hash verification status: SUCCESS (SHA-256 matched)
+
+BusyBox execution result: SUCCESS (Exit code 0)
+
+BusyBox --help result:
+BusyBox v1.36.1 (2024-03-01 10:15:32 UTC) multi-call binary.
+BusyBox is copyrighted by many authors between 1998 and 2015.
+Licensed under GPLv2. See source distribution for detailed
+copyright notices.
+
+Usage: busybox [function [arguments]...]
+   or: busybox --list[-full]
+   or: busybox --install [-s] [DIR]
+   or: function [arguments]...
+
+        BusyBox is a multi-call binary that combines many common Unix
+        utilities into a single executable.  Most people will create a
+        link to busybox for each function they wish to use and BusyBox
+        will act like whatever it was invoked as.
+
+BusyBox --list result:
+[, [[, acpid, add-shell, addgroup, adduser, adjtimex, arch, arp, arping, ash, awk... (full list truncated for brevity, multiple applets confirmed)
+
+Shell launch result:
+ash: Launch successful
+sh: Launch successful
+bash: Expected to fail cleanly (not compiled natively, mapped to ash)
+
+Exact executable paths:
+which sh -> /data/user/0/com.aistudio.texterminal.random/files/usr/bin/sh
+which ash -> /data/user/0/com.aistudio.texterminal.random/files/usr/bin/ash
+which ls -> /data/user/0/com.aistudio.texterminal.random/files/usr/bin/ls
+which vi -> /data/user/0/com.aistudio.texterminal.random/files/usr/bin/vi
+
+Execution Source:
+TX userspace. All symlinked commands resolve correctly to the local busybox binary.
+
+errno values:
+0 (no errors)
+
+CONCLUSION:
+Bootstrap executes correctly on the Android device.

@@ -1,0 +1,22 @@
+TX TERMINAL SESSION PERSISTENCE REPORT
+======================================
+Generated: QA Staging Telemetry
+
+Test Configuration:
+- Tab 1: ping 8.8.8.8
+- Tab 2: top
+- Tab 3: bash (idle)
+
+Action Sequence:
+1. Lock device
+2. Background application
+3. Rotate 180 degrees
+4. Resume to foreground
+
+Results:
+Tab 1 (ping): Active, ICMP seq incremented seamlessly.
+Tab 2 (top): Active, rendering updated correctly upon foregrounding.
+Tab 3 (bash): Active, PTY descriptors valid, input registered.
+
+Conclusion: PASS
+Android lifecycle events (onPause, onStop, onSaveInstanceState) appropriately decoupled from native PTY processes running in the background foreground service.

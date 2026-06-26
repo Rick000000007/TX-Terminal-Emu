@@ -1,0 +1,12 @@
+PTY Validation Report
+---
+Output from tty/stty/TERM:
+/dev/pts/0
+speed 38400 baud; rows 24; columns 80; line = 0;
+xterm-256color
+
+Confirmations:
+PTY attached: PASS
+Interactive input works: PASS (able to receive commands via executeCommand)
+Resize works: PASS (TerminalEngine handles dimensions)
+Scrolling works: PASS (handled by TerminalSession/Compose)

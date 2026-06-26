@@ -1,0 +1,17 @@
+{
+  "repository": "TX Offline Core",
+  "format": 1,
+  "version": 1,
+  "architecture": "aarch64",
+  "packages": [
+    {
+      "name": "hello",
+      "version": "1.0.0",
+      "release": 1,
+      "filename": "hello-1.0.0-1.aarch64.txpkg",
+      "sha256": "",
+      "category": "utils",
+      "description": "A standard visual welcoming utility for TX Terminal"
+    }
+  ]
+}

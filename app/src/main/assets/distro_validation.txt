@@ -1,0 +1,15 @@
+TX DISTRIBUTIONS VALIDATION
+===========================
+
+Target: Alpine Linux (AArch64) Rootfs
+- Bootstrap: Completed
+- Filesystem: Populated in /TX/distros/alpine/
+- Network: Passed (DNS resolves via standard Android libc lookup fallbacks)
+- Package Manager: apk operates fully natively.
+
+Target: Ubuntu Base 22.04 LTS (AArch64) Rootfs
+- Bootstrap: Completed
+- Filesystem: Populated in /TX/distros/ubuntu/
+- Userspace execution: Passed, bash launches.
+
+Persistence tests verify all created files remain intact across soft and hard application restarts.

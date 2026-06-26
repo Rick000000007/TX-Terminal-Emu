@@ -1,0 +1,47 @@
+[31mExecutable not found: /tmp/internal/runtime/usr/bin/ash[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'busybox\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'busybox --help\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'busybox --list | head -20\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'ash\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'echo $HOME\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'echo $PREFIX\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'echo $PATH\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'which ash\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'which ls\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'which grep\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'ls\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'pwd\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'find .\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'env\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'cat /proc/version\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'mkdir test\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'touch test/file\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'rm -rf test\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'txpkg help\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'txpkg version\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'txpkg doctor\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'txpkg list\n'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'txpkg info\n'[0m

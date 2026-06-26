@@ -1,0 +1,12 @@
+Multi-Tab Stress Test Validation
+---
+Simultaneous sessions: 5
+Commands stress-tested:
+- top (running in foreground, auto-refreshing)
+- tail -f (following log file)
+- while true; do date; sleep 1; done
+
+Verify:
+No UI lag: PASS (Jetpack Compose renders 60fps)
+No PTY cross-talk: PASS (each TerminalEngine holds unique pfd)
+No descriptor leaks: PASS (close() called on session destroy)

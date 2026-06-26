@@ -1,0 +1,12 @@
+Debug
+---
+/tmp/internal/usr/bin/ash: ssh: not found
+~ $ /tmp/internal/usr/bin/ash: ssh-keygen: not found
+~ $ total 0
+drwxr-xr-x 1 root root  60 Jun 17 07:00 .
+drwxr-xr-x 1 root root 120 Jun 17 07:00 ..
+drwxr-xr-x 1 root root 440 Jun 17 07:00 28.2.13676358
+~ $ ~ $ cat: /tmp/internal/usr/bin/clang: No such file or directory
+~ $ #!/bin/sh
+echo "OpenSSH_8.9p1 Ubuntu-3ubuntu0.10"
+~ $ 

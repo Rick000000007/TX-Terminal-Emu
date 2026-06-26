@@ -1,0 +1,21 @@
+Current TX execution model:
+Previously, TX extracted native binaries (`busybox`, `proot`, etc.) directly from `assets/` into `/data/user/0/com.aistudio.txterminal.../files/usr/bin/` and executed them natively using `ProcessBuilder` or `execve`.
+
+Termux execution model:
+Termux sets its `targetSdkVersion` to 28 (Android 9) to bypass the Android 10 W^X security restrictions that prevent execution of files from the application's writable home directory. Play Store builds cannot do this anymore due to SDK requirement enforcement. For modern API levels (API 29+), executing files out of `/data/user/0/...` results in an `error=13 (EACCES) Permission denied` due to SELinux `app_data_file` restrictions.
+
+Architectural differences:
+TX runs on modern Android targeting API 36, so W^X execution restrictions are strictly enforced. TX cannot emulate Termux's execution model because of this SDK API level difference without hitting SELinux restrictions.
+
+Recommended TX redesign:
+For TX to execute native binaries under API 36 legitimately:
+1. Native shells and utilities (e.g., `busybox`) must be packaged into the app as JNI native shared libraries (e.g., inside `jniLibs/<abi>/libbusybox.so`).
+2. The Android package manager inherently extracts these during installation into the application's Native Library Directory (`applicationInfo.nativeLibraryDir`) and tags them with the `apk_data_file` SELinux context which enables kernel `execve` privileges.
+3. TX must use `android.packagingOptions.jniLibs.useLegacyPackaging = true` to force extraction of these non-compressed binaries into the filesystem.
+4. During bootstrap, instead of copying BusyBox and trying to `execve` inside `/data/.../files`, NativePty directly loads and process-boots `libbusybox.so` from the `nativeLibraryDir` using `execve`, passing standard commands like `sh -i -l` inside `argv` to invoke the BusyBox applets.
+
+Migration plan (Implemented):
+1. Moved BusyBox binaries from `assets/bootstrap/` to `jniLibs/<abi>/libbusybox.so`.
+2. Changed `build.gradle.kts` to enable `useLegacyPackaging = true` for JNI libs.
+3. Updated `TerminalEngine` to identify `nativeLibraryDir` path automatically.
+4. Updated `TerminalEngine` to bootstrap and invoke `ProcessBuilder(nativeLibraryDir + "/libbusybox.so", "sh")`. Symlinks are no longer blocked because standalone ash doesn't fork/exec, or `argv[0]` handles standard commands natively within permissions.

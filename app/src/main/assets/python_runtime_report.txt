@@ -1,0 +1,11 @@
+Python Report
+---
+[35m[DEBUG] sendInput():
+python --version\n[0m
+
+[36mRestarting session...[0m
+Failed to start process: Cannot run program "/system/bin/sh" (in directory "/tmp/internal/home"): Exec failed, error: 2 (No such file or directory) [35m[DEBUG] sendInput():
+python -c "print('TX_PYTHON_WORKS')"\n[0m
+
+[36mRestarting session...[0m
+Failed to start process: Cannot run program "/system/bin/sh" (in directory "/tmp/internal/home"): Exec failed, error: 2 (No such file or directory) 

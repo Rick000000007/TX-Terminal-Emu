@@ -1,0 +1,8 @@
+{
+  "name": "Tx Terminal Tx Pkg intigration",
+  "description": "Production-grade Linux environment for Android providing genuine userspace, package management, and non-root distribution support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

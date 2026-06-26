@@ -1,0 +1,7 @@
+#!/system/bin/sh
+echo ""
+echo -e "\e[1;36mTX Terminal\e[0m"
+echo -e "Version 2.0 (Premium Production Edition)"
+echo -e "Built with Kotlin, Jetpack Compose, and high-performance POSIX PTY."
+echo -e "An ultra-premium, stable, and responsive Android terminal station."
+echo ""

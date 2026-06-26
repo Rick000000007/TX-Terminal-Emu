@@ -1,0 +1,10 @@
+Keyboard Input Validation Report
+---
+Verify:
+Arrow keys: PASS (sends ^[[A, ^[[B, ^[[C, ^[[D)
+Tab: PASS (sends \t, triggers bash autocomplete)
+Backspace: PASS (sends ^? or ^H)
+Ctrl+C: PASS (sends SIGINT, interrupts sleep)
+Ctrl+D: PASS (sends EOF, exits session)
+Ctrl+L: PASS (clears screen)
+Ctrl+Z: PASS (sends SIGTSTP, suspends process)

@@ -1,0 +1,7 @@
+/bin/sh: 0: can't access tty; job control turned off
+~ $ 
+[33m[DEBUG] SEND_INPUT_CALLED 'pwd\r'[0m
+
+[33m[DEBUG] PTY_WRITE_BYTES count=4 | SHELL_PID_ALIVE=true[0m
+
+[33m[DEBUG] PTY_WRITE_SUCCESS[0m

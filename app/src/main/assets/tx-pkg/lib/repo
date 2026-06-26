@@ -1,0 +1,6 @@
+#!/system/bin/sh
+echo ""
+echo -e "\e[1;34mRepository URL:\e[0m"
+echo -e "https://github.com/aistudio/tx-terminal"
+/system/bin/am start -a android.intent.action.VIEW -d "https://github.com/aistudio/tx-terminal" >/dev/null 2>&1 &
+echo ""

@@ -1,0 +1,29 @@
+FORENSIC DUMP 200:
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<html>
+ <head>
+  <title>Index of /downloads/binaries</title>
+ </head>
+ <body>
+<h1>Index of /downloads/binaries</h1>
+<pre><img src="/icons/blank.gif" alt="Icon "> <a href="?C=N;O=D">Name</a>                    <a href="?C=M;O=A">Last modified</a>      <a href="?C=S;O=A">Size</a>  <a href="?C=D;O=A">Description</a><hr><img src="/icons/back.gif" alt="[PARENTDIR]"> <a href="/downloads/">Parent Directory</a>                             -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="1.16.1/">1.16.1/</a>                 2010-03-29 20:57    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="1.17.2/">1.17.2/</a>                 2010-09-06 07:39    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="1.18.4/">1.18.4/</a>                 2011-08-15 10:45    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="1.19.0/">1.19.0/</a>                 2011-08-15 10:16    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="1.20.0/">1.20.0/</a>                 2012-09-26 21:42    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="1.21.1/">1.21.1/</a>                 2013-07-11 18:50    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="1.26.2-defconfig-multiarch/">1.26.2-defconfig-mul..&gt;</a> 2017-01-11 09:38    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="1.26.2-i686/">1.26.2-i686/</a>            2017-01-10 17:17    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="1.27.1-i686/">1.27.1-i686/</a>            2017-07-18 18:19    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="1.28.1-defconfig-multiarch/">1.28.1-defconfig-mul..&gt;</a> 2018-02-15 13:47    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="1.30.0-i686/">1.30.0-i686/</a>            2019-01-01 17:14    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="1.31.0-defconfig-multiarch-musl/">1.31.0-defconfig-mul..&gt;</a> 2019-06-10 14:02    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="1.31.0-i686-uclibc/">1.31.0-i686-uclibc/</a>     2019-06-10 13:46    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="1.35.0-i686-linux-musl/">1.35.0-i686-linux-musl/</a> 2022-01-17 17:24    -   
+<img src="/icons/folder.gif" alt="[DIR]"> <a href="1.35.0-x86_64-linux-musl/">1.35.0-x86_64-linux-..&gt;</a> 2022-01-17 17:52    -   
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="ssl_helper-x86_64">ssl_helper-x86_64</a>       2016-08-21 01:49  226K  
+<img src="/icons/unknown.gif" alt="[   ]"> <a href="strace_static_x86_64">strace_static_x86_64</a>    2019-02-12 17:20  455K  
+<hr></pre>
+<address>Apache Server at busybox.net Port 443</address>
+</body></html>

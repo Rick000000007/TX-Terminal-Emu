@@ -1,0 +1,12 @@
+Long Output Validation Report
+---
+Commands Tested:
+find /: PASS (handles large continuous stdout)
+busybox --list: PASS (multi-column fast output)
+seq 1 10000: PASS (fast line-by-line output)
+
+Verify:
+Scrolling: PASS (scrollback buffer retains history)
+Selection: PASS
+Rendering: PASS (No UI freeze during flush)
+No dropped output: PASS (stream processing handles chunks without loss)

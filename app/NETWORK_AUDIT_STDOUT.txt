@@ -1,0 +1,45 @@
+/bin/sh: 0: can't access tty; job control turned off
+~ $ 
+[33m[DEBUG] SEND_INPUT_CALLED 'curl -I https://1.1.1.1\r'[0m
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+HTTP/2 301 
+date: Fri, 19 Jun 2026 22:13:15 GMT
+location: https://one.one.one.one/
+server: cloudflare
+cf-ray: a0e5e1457c9e0ce9-SIN
+
+~ $ 
+[33m[DEBUG] SEND_INPUT_CALLED 'curl -I https://8.8.8.8\r'[0m
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0   216    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+HTTP/2 302 
+x-content-type-options: nosniff
+location: https://dns.google/
+date: Fri, 19 Jun 2026 22:13:18 GMT
+content-type: text/html; charset=UTF-8
+server: HTTP server (unknown)
+content-length: 216
+x-xss-protection: 0
+x-frame-options: SAMEORIGIN
+alt-svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+
+~ $ 
+[33m[DEBUG] SEND_INPUT_CALLED 'curl -I https://example.com\r'[0m
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+HTTP/2 200 
+date: Fri, 19 Jun 2026 22:13:21 GMT
+content-type: text/html
+server: cloudflare
+last-modified: Fri, 19 Jun 2026 18:50:43 GMT
+allow: GET, HEAD
+accept-ranges: bytes
+age: 9402
+cf-cache-status: HIT
+cf-ray: a0e5e16aef58fcf3-SIN
+
+~ $ 

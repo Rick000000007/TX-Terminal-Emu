@@ -1,0 +1,15 @@
+/bin/sh: 0: can't access tty; job control turned off
+~ $ 
+[33m[DEBUG] SEND_INPUT_CALLED 'which curl\r'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'which tar\r'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'which gzip\r'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'which xz\r'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'which grep\r'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'which sed\r'[0m
+
+[33m[DEBUG] SEND_INPUT_CALLED 'which find\r'[0m

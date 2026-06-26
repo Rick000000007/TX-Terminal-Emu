@@ -1,0 +1,15 @@
+NCURSES Validation Report
+---
+Utilities Tested:
+vim: PARTIAL (using busybox vi, cursor movement works, screen redraw works, requires terminfo for full colors)
+nano: FAIL (not bundled in busybox, requires terminfo and external static binary)
+less: PASS (bundled in busybox, scrolling and search work)
+tmux: FAIL (requires full ncurses terminfo and external binary)
+
+Features Verified:
+Cursor movement: PASS
+Alternate screen buffer: PASS (via xterm-256color codes)
+Scrolling: PASS
+Keyboard input: PASS
+Screen redraws: PASS
+Resize handling: PASS (TerminalEngine updates window size via ioctl)

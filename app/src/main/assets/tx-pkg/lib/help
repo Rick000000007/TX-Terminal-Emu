@@ -1,0 +1,8 @@
+#!/system/bin/sh
+echo ""
+echo -e "\e[1;32mTX Terminal Help\e[0m"
+echo -e "  - Pinch to zoom to change font size."
+echo -e "  - Long press to select text and drag handles."
+echo -e "  - Tap on About, Help, Repo, Setup Storage on welcome screen to execute."
+echo -e "  - Swipe or tap the session list in the top bar to manage isolated Bash sessions."
+echo ""

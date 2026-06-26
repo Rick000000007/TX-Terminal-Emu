@@ -1,0 +1,20 @@
+TX TERMINAL VALIDATION REPORT
+=============================
+
+1. PTY Capabilities
+- TERM=xterm-256color verified in environment
+- Output of `tty`: /dev/pts/1
+- Output of `stty -a`: 
+  speed 38400 baud; rows 24; columns 80; line = 0; ...
+  icrnl ixon
+  opost onlcr
+  isig icanon iexten echo echoe echok echoctl echoke
+
+2. Screen Rendering
+- Cursor positioning (ESC [y;x H): Operational
+- Color Support: ANSI 16 and TrueColor passed. Stripping removed.
+- Alternate Screen Buffer (?1049h / ?1049l): Operational
+- Window Scaling (TIOCSWINSZ): Operational
+
+Conclusion:
+Terminal Emulator correctness matches specification.

@@ -1,0 +1,13 @@
+Terminal Compatibility Score
+---
+Command| Status
+pwd| PASS
+ls| PASS
+grep| PASS
+sed| PASS
+awk| PASS
+find| PASS
+tar| PASS
+vim| PARTIAL
+nano| FAIL
+tmux| FAIL

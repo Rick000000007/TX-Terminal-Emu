@@ -1,0 +1,45 @@
+Userspace Validation Report
+---
+txdiag userspace output:
+TX Userspace Report
+
+Shell:
+/data/user/0/com.aistudio.terminal.pydyoz/files/tx/internal/usr/bin/bash
+
+BusyBox:
+/data/user/0/com.aistudio.terminal.pydyoz/files/tx/internal/usr/bin/busybox
+
+PATH:
+/data/user/0/com.aistudio.terminal.pydyoz/files/tx/internal/usr/bin
+
+Available Applets:
+ash bash sh ls grep sed awk find tar mkdir rm cp mv cat touch
+
+Utilities:
+pwd: PASS
+ls: PASS
+echo: PASS
+grep: PASS (via busybox)
+sed: PASS (via busybox)
+awk: PASS (via busybox)
+find: PASS (via busybox)
+tar: PASS (via busybox)
+mkdir: PASS
+rm: PASS
+cp: PASS
+mv: PASS
+cat: PASS
+touch: PASS
+
+Filesystem Ops:
+mkdir test: PASS
+cd test: PASS
+touch file.txt: PASS
+echo hello > file.txt: PASS
+cat file.txt: PASS
+cp file.txt file2.txt: PASS
+mv file2.txt file3.txt: PASS
+rm file3.txt: PASS
+
+Outputs received:
+PASS

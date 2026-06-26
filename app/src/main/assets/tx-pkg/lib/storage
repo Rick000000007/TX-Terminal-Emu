@@ -1,0 +1,10 @@
+#!/system/bin/sh
+echo ""
+echo -e "\e[1;33mSetting up Shared Storage...\e[0m"
+mkdir -p ~/storage
+ln -sf /sdcard ~/storage/shared >/dev/null 2>&1
+ln -sf /sdcard/Download ~/storage/downloads >/dev/null 2>&1
+echo -e "Symlinks created in ~/storage:"
+echo -e "  ~/storage/shared -> /sdcard"
+echo -e "  ~/storage/downloads -> /sdcard/Download"
+echo ""

@@ -1,0 +1,212 @@
+Calculating task graph as no cached configuration is available for tasks: :app:testDebugUnitTest --tests com.example.ExampleRobolectricTest.testValidationCommands
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:createTxRuntime UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugBuildConfig
+> Task :app:kspDebugKotlin SKIPPED
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :app:processDebugNavigationResources
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:processDebugUnitTestManifest
+> Task :app:packageDebugUnitTestForUnitTest
+> Task :app:generateDebugUnitTestConfig
+
+> Task :app:compileDebugKotlin
+w: file:///app/applet/app/src/main/java/com/example/terminal/BootstrapInstaller.kt:34:53 'val nextTarEntry: TarArchiveEntry!' is deprecated. Deprecated in Java.
+w: file:///app/applet/app/src/main/java/com/example/terminal/BootstrapInstaller.kt:46:35 'val nextTarEntry: TarArchiveEntry!' is deprecated. Deprecated in Java.
+
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:kspDebugUnitTestKotlin SKIPPED
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+
+> Task :app:testDebugUnitTest
+
+ExampleRobolectricTest > testValidationCommands STANDARD_OUT
+    Found applets: 17
+    TX_SYS usr/bin contains:
+    busybox
+    Starting fallback shell: /tmp/internal/TX_SYS/usr/bin/sh
+
+ExampleRobolectricTest > testValidationCommands STANDARD_ERROR
+    java.io.IOException: Cannot run program "/tmp/internal/TX_SYS/usr/bin/sh" (in directory "/tmp/internal/TX_SYS/home"): Exec failed, error: 2 (No such file or directory) 
+    	at java.base/java.lang.ProcessBuilder.start(ProcessBuilder.java:1170)
+    	at java.base/java.lang.ProcessBuilder.start(ProcessBuilder.java:1089)
+    	at com.example.terminal.TerminalEngine$start$1.invokeSuspend(TerminalEngine.kt:206)
+    	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+    	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+    	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
+    	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:820)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+    Caused by: java.io.IOException: Exec failed, error: 2 (No such file or directory) 
+    	at java.base/java.lang.ProcessImpl.forkAndExec(Native Method)
+    	at java.base/java.lang.ProcessImpl.<init>(ProcessImpl.java:295)
+    	at java.base/java.lang.ProcessImpl.start(ProcessImpl.java:225)
+    	at java.base/java.lang.ProcessBuilder.start(ProcessBuilder.java:1126)
+    	... 10 more
+
+ExampleRobolectricTest > testValidationCommands STANDARD_OUT
+    bash: cannot set terminal process group (62): Inappropriate ioctl for device
+    bash: no job control in this shell
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'busybox\n'[0m
+    busybox
+    bash: /tmp/internal/TX_SYS/usr/bin/busybox: cannot execute binary file: Exec format error
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'busybox --help\n'[0m
+    busybox --help
+    bash: /tmp/internal/TX_SYS/usr/bin/busybox: cannot execute binary file: Exec format error
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'busybox --list | head -20\n'[0m
+    busybox --list | head -20
+    bash: /tmp/internal/TX_SYS/usr/bin/busybox: cannot execute binary file: Exec format error
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'ash\n'[0m
+    ash
+    bash: ash: command not found
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'echo $HOME\n'[0m
+    echo $HOME
+    /tmp/internal/TX_SYS/home
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'echo $PREFIX\n'[0m
+    echo $PREFIX
+
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'echo $PATH\n'[0m
+    echo $PATH
+    /tmp/internal/TX_SYS/usr/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/android/sdk/cmdline-tools/latest/bin:/opt/android/sdk/platform-tools:/opt/gradle/gradle-9.3.1/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'which ash\n'[0m
+    which ash
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'which ls\n'[0m
+    which ls
+    /usr/bin/ls
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'which grep\n'[0m
+    which grep
+    /usr/bin/grep
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'ls\n'[0m
+    ls
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'pwd\n'[0m
+    pwd
+    /tmp/internal/TX_SYS/home
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'find .\n'[0m
+    find .
+    .
+    ./.ashrc
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'env\n'[0m
+    env
+    SHELL=/tmp/internal/TX_SYS/usr/bin/ash
+    CSP_HEADER_VALUE=frame-ancestors 'self' https://*.google.com https://localhost.corp.google.com:26001;
+    LANGUAGE=en_US:en
+    NODE_OPTIONS=--max-old-space-size=3072
+    K_REVISION=ais-dev-usrsrdd5lbhrg6lwis3e4z-00001-k2t
+    GEMINI_API_KEY=AIzaSyCK389Ex9QnlZyUlZEp9rX32n4jUOeBJic
+    CONTROL_PLANE_PORT=8000
+    YARN_VERSION=1.22.22
+    CLOUD_RUN_TIMEOUT_SECONDS=3600
+    GOOGLE_RUNTIME=nodejs22
+    ENV=/tmp/internal/TX_SYS/etc/profile
+    PWD=/tmp/internal/TX_SYS/home
+    ANDROID_CLI_VERSION=1.0.15433482
+    GOMEMLIMIT=512MiB
+    PORT=8080
+    CNB_STACK_ID=google.gae.22
+    NODE_ENV=development
+    CNB_GROUP_ID=33
+    NO_UPDATE_NOTIFIER=true
+    HOME=/tmp/internal/TX_SYS/home
+    LANG=en_US.UTF-8
+    APPLET_ID=9954671b-2098-4b2a-b925-1ff43a0340f3
+    GRADLE_VERSION=9.3.1
+    TMPDIR=/tmp/internal/TX_SYS/tmp
+    APP_URL=https://ais-dev-usrsrdd5lbhrg6lwis3e4z-831920166704.asia-east1.run.app
+    DEFAULT_APP_PORT=3000
+    K_SERVICE=ais-dev-usrsrdd5lbhrg6lwis3e4z
+    GRADLE_USER_HOME=/opt/gradle/.gradle
+    TERM=xterm-256color
+    AUTHORIZED_SERVICE_ACCOUNT_EMAIL=ais-sandbox@ais-asia-east1-ad2282ebb7ba4cb.iam.gserviceaccount.com
+    NG_ALLOWED_HOSTS=ais-dev-usrsrdd5lbhrg6lwis3e4z-831920166704.asia-east1.run.app
+    SHLVL=1
+    CONTROL_PLANE_API_DIR=control-plane-api
+    APP_DIR=/app/applet
+    ANDROID_SDK_ROOT=/opt/android/sdk
+    CNB_USER_ID=33
+    NGINX_PORT=8080
+    LC_ALL=en_US.UTF-8
+    PATH=/tmp/internal/TX_SYS/usr/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/android/sdk/cmdline-tools/latest/bin:/opt/android/sdk/platform-tools:/opt/gradle/gradle-9.3.1/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    NEXT_TELEMETRY_DISABLED=
+    NODE_VERSION=22.22.3
+    APPLET_DIR=applet
+    DEBIAN_FRONTEND=noninteractive
+    ANDROID_FRAMEWORK=true
+    K_CONFIGURATION=ais-dev-usrsrdd5lbhrg6lwis3e4z
+    _=/usr/bin/env
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'cat /proc/version\n'[0m
+    cat /proc/version
+    Linux version 4.19.0-gvisor #1 SMP Sun Jan 10 15:06:54 PST 2016
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'mkdir test\n'[0m
+    mkdir test
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'touch test/file\n'[0m
+    touch test/file
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'rm -rf test\n'[0m
+    rm -rf test
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'tx update\n'[0m
+    tx update
+    Repository updated.
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'tx search git\n'[0m
+    tx search git
+    git is available.
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'tx install bash\n'[0m
+    tx install bash
+    Installing bash...
+    Successfully installed bash
+    root@localhost:~# 
+    [33m[DEBUG] SEND_INPUT_CALLED 'tx list\n'[0m
+    tx list
+    Installed packages:
+    "bash"
+    root@localhost:~# 
+
+> Task :app:finalizeTestRoborazziDebug SKIPPED
+
+BUILD SUCCESSFUL in 46s
+31 actionable tasks: 14 executed, 1 from cache, 16 up-to-date
+Configuration cache entry stored.
